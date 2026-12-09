@@ -1,0 +1,33 @@
+name: PlantWaterApp
+options:
+  bundleIdPrefix: com.dcat.tuoicaychua
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+targets:
+  PlantWaterApp:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: PlantWaterApp
+    info:
+      properties:
+        CFBundleDisplayName: "Tưới Cây Chưa?"
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        NSPhotoLibraryUsageDescription: "Cho phép chọn ảnh ban công/vườn để tạo khu vực cây."
+        NSLocationWhenInUseUsageDescription: "Dùng vị trí hiện tại để lấy ảnh vệ tinh khu vực."
+        UIBackgroundModes:
+          - fetch
+          - processing
+        BGTaskSchedulerPermittedIdentifiers:
+          - com.plantwater.dailyCheck
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dcat.tuoicaychua
+        PRODUCT_NAME: "Tuoi Cay Chua"
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+        GENERATE_INFOPLIST_FILE: true

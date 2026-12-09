@@ -1,0 +1,54 @@
+name: iOS build (no Mac needed)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build-and-smoke-test:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project from project.yml
+        run: xcodegen generate
+
+      - name: Build for iOS Simulator
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project PlantWaterApp.xcodeproj \
+            -scheme PlantWaterApp \
+            -destination 'platform=iOS Simulator,name=iPhone 15,OS=latest' \
+            | xcbeautify || true
+
+      - name: Boot simulator, install & launch app, take screenshot
+        run: |
+          set -e
+          UDID=$(xcrun simctl list devices available | grep "iPhone 15 " | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          APP_PATH=$(find ~/Library/Developer/Xcode/DerivedData -name "*.app" -path "*Debug-iphonesimulator*" | head -1)
+          echo "App at: $APP_PATH"
+          xcrun simctl install "$UDID" "$APP_PATH"
+          xcrun simctl launch "$UDID" com.dcat.tuoicaychua
+          sleep 6
+          xcrun simctl io "$UDID" screenshot smoke-test-screenshot.png
+
+      - name: Upload build log artifact on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: ~/Library/Logs/DiagnosticReports/**
+
+      - name: Upload simulator screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-test-screenshot
+          path: smoke-test-screenshot.png
+          if-no-files-found: ignore
