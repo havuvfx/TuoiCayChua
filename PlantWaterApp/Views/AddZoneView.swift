@@ -105,7 +105,7 @@ struct AddZoneView: View {
                         if let reason = saveBlockedReason {
                             Text(reason)
                                 .font(.caption)
-                                .foregroundStyle(aorange)
+                                .foregroundStyle(.orange)
                         }
                     }
 
