@@ -67,6 +67,7 @@ struct AddZoneView: View {
                             } label: {
                                 Label("Hoàn tất khoanh vùng", systemImage: "checkmark.circle")
                             }
+                            .tint(AppTheme.leafGreen)
                             .disabled(polygon.count < 3)
 
                             if polygon.count < 3 {
@@ -136,6 +137,8 @@ struct AddZoneView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(AppTheme.backgroundGradient.ignoresSafeArea())
             .navigationTitle("Thêm khu vực")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -143,6 +146,8 @@ struct AddZoneView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Lưu") { saveZone() }
+                        .fontWeight(.bold)
+                        .tint(AppTheme.leafGreen)
                         .disabled(sourceImage == nil || polygon.count < 3 || zoneName.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }

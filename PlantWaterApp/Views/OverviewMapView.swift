@@ -19,15 +19,18 @@ struct OverviewMapView: View {
                             NavigationLink(value: zone) {
                                 tile(for: zone)
                             }
+                            .buttonStyle(.plain)
                         }
                     }
                     .padding()
                 }
 
                 legend
+                    .cardStyle()
                     .padding(.horizontal)
                     .padding(.bottom)
             }
+            .background(AppTheme.backgroundGradient.ignoresSafeArea())
             .navigationTitle("Bản đồ mức nước")
             .navigationDestination(for: Zone.self) { zone in
                 ZoneDetailView(zone: zone)
@@ -53,10 +56,11 @@ struct OverviewMapView: View {
         .padding()
         .frame(minHeight: 150)
         .frame(maxWidth: .infinity)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+        .background(.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 3)
         .overlay(
-            RoundedRectangle(cornerRadius: 14)
-                .strokeBorder(color(for: zone.careLevel).opacity(0.4), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(color(for: zone.careLevel).opacity(0.5), lineWidth: 1.5)
         )
     }
 
@@ -69,12 +73,17 @@ struct OverviewMapView: View {
     }
 
     private var legend: some View {
-        HStack(spacing: 16) {
-            legendItem(color: .green, text: "Tưới thường xuyên")
-            legendItem(color: .yellow, text: "Vừa vừa")
-            legendItem(color: .red, text: "Ít tưới")
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Chú giải")
+                .font(.caption.bold())
+                .foregroundStyle(.secondary)
+            HStack(spacing: 16) {
+                legendItem(color: .green, text: "Tưới thường xuyên")
+                legendItem(color: .yellow, text: "Vừa vừa")
+                legendItem(color: .red, text: "Ít tưới")
+            }
+            .font(.caption)
         }
-        .font(.caption)
     }
 
     private func legendItem(color: Color, text: String) -> some View {
@@ -85,11 +94,11 @@ struct OverviewMapView: View {
     }
 }
 
-/// Icon chậu cây liền mạch (Canvas, không phải đa giác khoanh thô), màu theo careLevel,
-/// có animation lắc lư + nhấp nhô lặp lại để bản đồ tổng thể trông sống động.
+/// Icon chậu cây liền mạch (Canvas, không phải đa giác khoanh thô), màu theo careLevel.
+/// Chỉ có hiệu ứng xuất hiện 1 lần (không lặp vô hạn) để tránh tốn tài nguyên khi có nhiều khu vực.
 private struct PlantIconView: View {
     let color: Color
-    @State private var animate = false
+    @State private var appeared = false
 
     var body: some View {
         Canvas { context, size in
@@ -113,11 +122,11 @@ private struct PlantIconView: View {
             context.fill(leaf(angle: 0, length: h * 0.52), with: .color(color))
             context.fill(leaf(angle: 0.55, length: h * 0.42), with: .color(color))
         }
-        .scaleEffect(animate ? 1.06 : 0.94)
-        .rotationEffect(.degrees(animate ? 3 : -3), anchor: .bottom)
+        .scaleEffect(appeared ? 1 : 0.7)
+        .opacity(appeared ? 1 : 0)
         .onAppear {
-            withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) {
-                animate = true
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) {
+                appeared = true
             }
         }
     }

@@ -48,7 +48,9 @@ struct ZoneDetailView: View {
                     }
                 } label: {
                     Label("Đánh dấu đã tưới ngay", systemImage: "drop.fill")
+                        .font(.headline)
                 }
+                .tint(AppTheme.leafGreen)
             }
 
             Section {
@@ -59,6 +61,8 @@ struct ZoneDetailView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(AppTheme.backgroundGradient.ignoresSafeArea())
         .navigationTitle(zone.name)
         .confirmationDialog("Xoá khu vực \"\(zone.name)\"?", isPresented: $showingDeleteConfirm, titleVisibility: .visible) {
             Button("Xoá", role: .destructive) {
@@ -80,7 +84,7 @@ private struct DayStreakView: View {
                     Calendar.current.isDate($0, inSameDayAs: day)
                 }
                 RoundedRectangle(cornerRadius: 3)
-                    .fill(watered ? Color.green : Color.gray.opacity(0.25))
+                    .fill(watered ? AppTheme.leafGreen : Color.gray.opacity(0.25))
                     .frame(height: 20)
             }
         }

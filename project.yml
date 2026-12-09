@@ -24,6 +24,9 @@ targets:
           - processing
         BGTaskSchedulerPermittedIdentifiers:
           - com.plantwater.dailyCheck
+        UILaunchScreen: {}
+        UIStatusBarHidden: false
+        UIViewControllerBasedStatusBarAppearance: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.dcat.tuoicaychua

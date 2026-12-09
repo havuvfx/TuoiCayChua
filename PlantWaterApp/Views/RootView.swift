@@ -7,8 +7,9 @@ struct RootView: View {
                 .tabItem { Label("Checklist", systemImage: "checklist") }
 
             OverviewMapView()
-                .tabItem { Label("Bản đồ", systemImage: "map") }
+                .tabItem { Label("Bản đồ", systemImage: "map.fill") }
         }
+        .tint(AppTheme.leafGreen)
     }
 }
 
