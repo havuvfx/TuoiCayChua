@@ -18,6 +18,7 @@ struct AddZoneView: View {
     @State private var isEstimating = false
     @State private var splitCount = 1
     @State private var isLoadingSatellite = false
+    @State private var isDrawingDone = false
 
     var body: some View {
         NavigationStack {
@@ -36,18 +37,44 @@ struct AddZoneView: View {
 
                 if let sourceImage {
                     Section("Khoanh vùng khu vực") {
-                        ZoneDrawView(image: sourceImage, polygon: $polygon)
+                        ZoneDrawView(image: sourceImage, polygon: $polygon, isLocked: isDrawingDone)
                             .frame(height: 280)
-                        HStack {
-                            Button("Xoá điểm cuối") {
-                                if !polygon.isEmpty { polygon.removeLast() }
+
+                        if isDrawingDone {
+                            HStack {
+                                Label("Đã hoàn tất khoanh vùng (\(polygon.count) điểm)", systemImage: "checkmark.circle.fill")
+                                    .foregroundStyle(.green)
+                                Spacer()
+                                Button("Vẽ lại") {
+                                    isDrawingDone = false
+                                }
                             }
-                            Spacer()
-                            Button("Xoá hết") {
-                                polygon.removeAll()
+                            .font(.caption)
+                        } else {
+                            HStack {
+                                Button("Xoá điểm cuối") {
+                                    if !polygon.isEmpty { polygon.removeLast() }
+                                }
+                                Spacer()
+                                Button("Xoá hết") {
+                                    polygon.removeAll()
+                                }
+                            }
+                            .font(.caption)
+
+                            Button {
+                                isDrawingDone = true
+                            } label: {
+                                Label("Hoàn tất khoanh vùng", systemImage: "checkmark.circle")
+                            }
+                            .disabled(polygon.count < 3)
+
+                            if polygon.count < 3 {
+                                Text("Chạm lên ảnh để đánh dấu ít nhất 3 điểm quanh khu vực, rồi bấm \"Hoàn tất khoanh vùng\".")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
                             }
                         }
-                        .font(.caption)
                     }
 
                     Section("Gợi ý chia theo diện tích") {
@@ -74,6 +101,12 @@ struct AddZoneView: View {
                             estimatePlantCount()
                         }
                         .disabled(polygon.count < 3 || isEstimating)
+
+                        if let reason = saveBlockedReason {
+                            Text(reason)
+                                .font(.caption)
+                                .foregroundStyle(aorange)
+                        }
                     }
 
                     if isEstimating || estimatedCount > 0 {
@@ -119,10 +152,18 @@ struct AddZoneView: View {
                     if let data = try? await newItem.loadTransferable(type: Data.self),
                        let image = UIImage(data: data) {
                         sourceImage = image
+                        polygon.removeAll()
+                        isDrawingDone = false
                     }
                 }
             }
         }
+    }
+
+    private var saveBlockedReason: String? {
+        if polygon.count < 3 { return "Cần khoanh ít nhất 3 điểm trên ảnh rồi bấm \"Hoàn tất khoanh vùng\" trước khi lưu." }
+        if zoneName.trimmingCharacters(in: .whitespaces).isEmpty { return "Cần đặt tên cho khu vực trước khi lưu." }
+        return nil
     }
 
     private func captureSatellite() {
@@ -131,6 +172,8 @@ struct AddZoneView: View {
             isLoadingSatellite = false
             if let image {
                 sourceImage = image
+                polygon.removeAll()
+                isDrawingDone = false
             }
         }
     }
@@ -174,7 +217,7 @@ struct AddZoneView: View {
 }
 
 /// Vẽ lại ảnh nguồn kèm vùng đã khoanh + điểm đánh dấu từng cây PlantEstimator nhận diện được,
-/// để người dùng thấy rõ app đang đếm ở đâu trước khi lưu khu vực.
+/// để người dùng thấy rõ app đang đếm ở đâu truẽc khi lưu khu vực.
 private struct PlantDetectionOverlayView: View {
     let image: UIImage?
     let polygon: [CGPoint]

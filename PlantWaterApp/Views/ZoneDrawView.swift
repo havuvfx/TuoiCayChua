@@ -4,6 +4,8 @@ import SwiftUI
 struct ZoneDrawView: View {
     let image: UIImage
     @Binding var polygon: [CGPoint]
+    /// Khi true, đa giác đã được chốt (bấm "Hoàn tất khoanh vùng") — không nhận thêm điểm từ việc chạm nhầm.
+    var isLocked: Bool = false
 
     @State private var canvasSize: CGSize = .zero
 
@@ -33,6 +35,7 @@ struct ZoneDrawView: View {
             }
             .contentShape(Rectangle())
             .onTapGesture { location in
+                guard !isLocked else { return }
                 canvasSize = geo.size
                 polygon.append(normalize(location, in: geo.size))
             }
