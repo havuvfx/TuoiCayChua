@@ -12,6 +12,7 @@ targets:
     sources:
       - path: PlantWaterApp
     info:
+      path: PlantWaterApp/Info.plist
       properties:
         CFBundleDisplayName: "Tưới Cây Chưa?"
         CFBundleShortVersionString: "1.0"
@@ -30,4 +31,4 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: "5.0"
         IPHONEOS_DEPLOYMENT_TARGET: "17.0"
-        GENERATE_INFOPLIST_FILE: true
+        GENERATE_INFOPLIST_FILE: false
