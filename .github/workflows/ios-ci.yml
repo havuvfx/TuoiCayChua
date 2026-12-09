@@ -1,54 +1,39 @@
-name: iOS build (no Mac needed)
-
-on:
-  push:
-  workflow_dispatch:
-
-jobs:
-  build-and-smoke-test:
-    runs-on: macos-13
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install XcodeGen
-        run: brew install xcodegen
-
-      - name: Generate Xcode project from project.yml
-        run: xcodegen generate
-
-      - name: Build for iOS Simulator
-        run: |
-          set -o pipefail
-          xcodebuild build \
-            -project PlantWaterApp.xcodeproj \
-            -scheme PlantWaterApp \
-            -destination 'platform=iOS Simulator,name=iPhone 15,OS=latest' \
-            | xcbeautify || true
-
-      - name: Boot simulator, install & launch app, take screenshot
-        run: |
-          set -e
-          UDID=$(xcrun simctl list devices available | grep "iPhone 15 " | head -1 | grep -oE '[0-9A-F-]{36}')
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b
-          APP_PATH=$(find ~/Library/Developer/Xcode/DerivedData -name "*.app" -path "*Debug-iphonesimulator*" | head -1)
-          echo "App at: $APP_PATH"
-          xcrun simctl install "$UDID" "$APP_PATH"
-          xcrun simctl launch "$UDID" com.dcat.tuoicaychua
-          sleep 6
-          xcrun simctl io "$UDID" screenshot smoke-test-screenshot.png
-
-      - name: Upload build log artifact on failure
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-logs
-          path: ~/Library/Logs/DiagnosticReports/**
-
-      - name: Upload simulator screenshot
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: smoke-test-screenshot
-          path: smoke-test-screenshot.png
-          if-no-files-found: ignore
+bmFtZTogaU9TIGJ1aWxkIChubyBNYWMgbmVlZGVkKQoKb246CiAgcHVzaDoK
+ICB3b3JrZmxvd19kaXNwYXRjaDoKCmpvYnM6CiAgYnVpbGQtYW5kLXNtb2tl
+LXRlc3Q6CiAgICBydW5zLW9uOiBtYWNvcy1sYXRlc3QKICAgIHN0ZXBzOgog
+ICAgICAtIHVzZXM6IGFjdGlvbnMvY2hlY2tvdXRAdjQKCiAgICAgIC0gbmFt
+ZTogSW5zdGFsbCBYY29kZUdlbgogICAgICAgIHJ1bjogYnJldyBpbnN0YWxs
+IHhjb2RlZ2VuCgogICAgICAtIG5hbWU6IEdlbmVyYXRlIFhjb2RlIHByb2pl
+Y3QgZnJvbSBwcm9qZWN0LnltbAogICAgICAgIHJ1bjogeGNvZGVnZW4gZ2Vu
+ZXJhdGUKCiAgICAgIC0gbmFtZTogQnVpbGQgZm9yIGlPUyBTaW11bGF0b3IK
+ICAgICAgICBydW46IHwKICAgICAgICAgIHNldCAtbyBwaXBlZmFpbAogICAg
+ICAgICAgeGNvZGVidWlsZCBidWlsZCBcCiAgICAgICAgICAgIC1wcm9qZWN0
+IFBsYW50V2F0ZXJBcHAueGNvZGVwcm9qIFwKICAgICAgICAgICAgLXNjaGVt
+ZSBQbGFudFdhdGVyQXBwIFwKICAgICAgICAgICAgLWRlc3RpbmF0aW9uICdw
+bGF0Zm9ybT1pT1MgU2ltdWxhdG9yLG5hbWU9aVBob25lIDE1LE9TPWxhdGVz
+dCcgXAogICAgICAgICAgICB8IHhjYmVhdXRpZnkgfHwgdHJ1ZQoKICAgICAg
+LSBuYW1lOiBCb290IHNpbXVsYXRvciwgaW5zdGFsbCAmIGxhdW5jaCBhcHAs
+IHRha2Ugc2NyZWVuc2hvdAogICAgICAgIHJ1bjogfAogICAgICAgICAgc2V0
+IC1lCiAgICAgICAgICBVRElEPSQoeGNydW4gc2ltY3RsIGxpc3QgZGV2aWNl
+cyBhdmFpbGFibGUgfCBncmVwICJpUGhvbmUgMTUgIiB8IGhlYWQgLTEgfCBn
+cmVwIC1vRSAnWzAtOUEtRi1dezM2fScpCiAgICAgICAgICB4Y3J1biBzaW1j
+dGwgYm9vdCAiJFVESUQiIHx8IHRydWUKICAgICAgICAgIHhjcnVuIHNpbWN0
+bCBib290c3RhdHVzICIkVURJRCIgLWIKICAgICAgICAgIEFQUF9QQVRIPSQo
+ZmluZCB+L0xpYnJhcnkvRGV2ZWxvcGVyL1hjb2RlL0Rlcml2ZWREYXRhIC1u
+YW1lICIqLmFwcCIgLXBhdGggIipEZWJ1Zy1pcGhvbmVzaW11bGF0b3IqIiB8
+IGhlYWQgLTEpCiAgICAgICAgICBlY2hvICJBcHAgYXQ6ICRBUFBfUEFUSCIK
+ICAgICAgICAgIHhjcnVuIHNpbWN0bCBpbnN0YWxsICIkVURJRCIgIiRBUFBf
+UEFUSCIKICAgICAgICAgIHhjcnVuIHNpbWN0bCBsYXVuY2ggIiRVRElEIiBj
+b20uZGNhdC50dW9pY2F5Y2h1YQogICAgICAgICAgc2xlZXAgNgogICAgICAg
+ICAgeGNydW4gc2ltY3RsIGlvICIkVURJRCIgc2NyZWVuc2hvdCBzbW9rZS10
+ZXN0LXNjcmVlbnNob3QucG5nCgogICAgICAtIG5hbWU6IFVwbG9hZCBidWls
+ZCBsb2cgYXJ0aWZhY3Qgb24gZmFpbHVyZQogICAgICAgIGlmOiBmYWlsdXJl
+KCkKICAgICAgICB1c2VzOiBhY3Rpb25zL3VwbG9hZC1hcnRpZmFjdEB2NAog
+ICAgICAgIHdpdGg6CiAgICAgICAgICBuYW1lOiBidWlsZC1sb2dzCiAgICAg
+ICAgICBwYXRoOiB+L0xpYnJhcnkvTG9ncy9EaWFnbm9zdGljUmVwb3J0cy8q
+KgoKICAgICAgLSBuYW1lOiBVcGxvYWQgc2ltdWxhdG9yIHNjcmVlbnNob3QK
+ICAgICAgICBpZjogYWx3YXlzKCkKICAgICAgICB1c2VzOiBhY3Rpb25zL3Vw
+bG9hZC1hcnRpZmFjdEB2NAogICAgICAgIHdpdGg6CiAgICAgICAgICBuYW1l
+OiBzbW9rZS10ZXN0LXNjcmVlbnNob3QKICAgICAgICAgIHBhdGg6IHNtb2tl
+LXRlc3Qtc2NyZWVuc2hvdC5wbmcKICAgICAgICAgIGlmLW5vLWZpbGVzLWZv
+dW5kOiBpZ25vcmUK
