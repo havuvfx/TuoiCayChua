@@ -16,7 +16,7 @@ targets:
         CFBundleDisplayName: "Tưới Cây Chưa?"
         CFBundleShortVersionString: "1.0"
         CFBundleVersion: "1"
-        NSPhotoLibraryUsageDescription: "Cho phép chọn ảnh ban công/vườn để tạo khu vực cây."
+        NSPhotoLibraryUsageDescription: "Cho phép chọn ảnh ban công/vườn để đo khu vực cây."
         NSLocationWhenInUseUsageDescription: "Dùng vị trí hiện tại để lấy ảnh vệ tinh khu vực."
         UIBackgroundModes:
           - fetch
