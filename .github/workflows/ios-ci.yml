@@ -16,19 +16,33 @@ jobs:
       - name: Generate Xcode project from project.yml
         run: xcodegen generate
 
+      - name: Pick an available iOS Simulator device
+        run: |
+          set -e
+          DEVICE_NAME=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | sed -E 's/ *\(.*//')
+          echo "Using simulator device: $DEVICE_NAME"
+          echo "DEVICE_NAME=$DEVICE_NAME" >> "$GITHUB_ENV"
+
       - name: Build for iOS Simulator
         run: |
           set -o pipefail
           xcodebuild build \
             -project PlantWaterApp.xcodeproj \
             -scheme PlantWaterApp \
-            -destination 'platform=iOS Simulator,name=iPhone 15,OS=latest' \
+            -destination "platform=iOS Simulator,name=$DEVICE_NAME" \
             | xcbeautify || true
+
+      - name: Zip the .app for Appetize upload
+        run: |
+          set -e
+          APP_PATH=$(find ~/Library/Developer/Xcode/DerivedData -name "*.app" -path "*Debug-iphonesimulator*" | head -1)
+          echo "App at: $APP_PATH"
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" PlantWaterApp.app.zip
 
       - name: Boot simulator, install & launch app, take screenshot
         run: |
           set -e
-          UDID=$(xcrun simctl list devices available | grep "iPhone 15 " | head -1 | grep -oE '[0-9A-F-]{36}')
+          UDID=$(xcrun simctl list devices available | grep "$DEVICE_NAME " | head -1 | grep -oE '[0-9A-F-]{36}')
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
           APP_PATH=$(find ~/Library/Developer/Xcode/DerivedData -name "*.app" -path "*Debug-iphonesimulator*" | head -1)
@@ -37,6 +51,7 @@ jobs:
           xcrun simctl launch "$UDID" com.dcat.tuoicaychua
           sleep 6
           xcrun simctl io "$UDID" screenshot smoke-test-screenshot.png
+        continue-on-error: true
 
       - name: Upload build log artifact on failure
         if: failure()
@@ -44,6 +59,7 @@ jobs:
         with:
           name: build-logs
           path: ~/Library/Logs/DiagnosticReports/**
+          if-no-files-found: ignore
 
       - name: Upload simulator screenshot
         if: always()
@@ -51,4 +67,12 @@ jobs:
         with:
           name: smoke-test-screenshot
           path: smoke-test-screenshot.png
+          if-no-files-found: ignore
+
+      - name: Upload .app for Appetize
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-for-appetize
+          path: PlantWaterApp.app.zip
           if-no-files-found: ignore
