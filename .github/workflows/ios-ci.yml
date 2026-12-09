@@ -19,18 +19,18 @@ jobs:
       - name: Pick an available iOS Simulator device
         run: |
           set -e
-          DEVICE_NAME=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | sed -E 's/ *\(.*//')
+          DEVICE_NAME=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | sed -E 's/ *\(.*//' | xargs)
           echo "Using simulator device: $DEVICE_NAME"
           echo "DEVICE_NAME=$DEVICE_NAME" >> "$GITHUB_ENV"
 
       - name: Build for iOS Simulator
         run: |
-          set -o pipefail
+          set -eo pipefail
           xcodebuild build \
             -project PlantWaterApp.xcodeproj \
             -scheme PlantWaterApp \
             -destination "platform=iOS Simulator,name=$DEVICE_NAME" \
-            | xcbeautify || true
+            | xcbeautify
 
       - name: Zip the .app for Appetize upload
         run: |
