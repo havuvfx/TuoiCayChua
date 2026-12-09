@@ -13,6 +13,8 @@ struct AddZoneView: View {
     @State private var zoneName = ""
     @State private var intervalDays = 2
     @State private var estimatedCount = 0
+    @State private var detectedPlantPoints: [CGPoint] = []
+    @State private var areaRatioPercent: Double = 0
     @State private var isEstimating = false
     @State private var splitCount = 1
     @State private var isLoadingSatellite = false
@@ -68,20 +70,36 @@ struct AddZoneView: View {
                         Stepper(value: $intervalDays, in: 1...14) {
                             Text("Chu kỳ tưới mục tiêu: \(intervalDays) ngày")
                         }
-                        HStack {
-                            Text("Số cây ước lượng")
-                            Spacer()
-                            if isEstimating {
-                                ProgressView()
-                            } else {
-                                Text("\(estimatedCount)")
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                        Button("Tự động ước lượng số cây") {
+                        Button(isEstimating ? "Đang nhận diện..." : "Tự động ước lượng số cây") {
                             estimatePlantCount()
                         }
                         .disabled(polygon.count < 3 || isEstimating)
+                    }
+
+                    if isEstimating || estimatedCount > 0 {
+                        Section("Kết quả nhận diện") {
+                            PlantDetectionOverlayView(image: sourceImage, polygon: polygon, points: detectedPlantPoints)
+                                .frame(height: 220)
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
+
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Số cây ước lượng")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                    Text("\(estimatedCount) cây")
+                                        .font(.headline)
+                                }
+                                Spacer()
+                                VStack(alignment: .trailing, spacing: 2) {
+                                    Text("Diện tích ước lượng")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                    Text("\(Int(areaRatioPercent.rounded()))% khu vực ảnh")
+                                        .font(.headline)
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -120,8 +138,10 @@ struct AddZoneView: View {
     private func estimatePlantCount() {
         guard let sourceImage else { return }
         isEstimating = true
-        PlantEstimator.estimatePlantCount(in: sourceImage, polygon: polygon) { count in
-            estimatedCount = count
+        areaRatioPercent = Zone(name: "_tmp", polygonPoints: polygon).areaRatio * 100
+        PlantEstimator.estimatePlants(in: sourceImage, polygon: polygon) { estimate in
+            estimatedCount = estimate.count
+            detectedPlantPoints = estimate.points
             isEstimating = false
         }
     }
@@ -150,6 +170,45 @@ struct AddZoneView: View {
             )
         }
         dismiss()
+    }
+}
+
+/// Vẽ lại ảnh nguồn kèm vùng đã khoanh + điểm đánh dấu từng cây PlantEstimator nhận diện được,
+/// để người dùng thấy rõ app đang đếm ở đâu trước khi lưu khu vực.
+private struct PlantDetectionOverlayView: View {
+    let image: UIImage?
+    let polygon: [CGPoint]
+    let points: [CGPoint]
+
+    var body: some View {
+        GeometryReader { geo in
+            if let image {
+                ZStack {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: geo.size.width, height: geo.size.height)
+
+                    Canvas { context, size in
+                        if polygon.count >= 3 {
+                            var path = Path()
+                            let framed = polygon.map { CGPoint(x: $0.x * size.width, y: $0.y * size.height) }
+                            path.move(to: framed[0])
+                            for p in framed.dropFirst() { path.addLine(to: p) }
+                            path.closeSubpath()
+                            context.stroke(path, with: .color(.green), lineWidth: 2)
+                        }
+
+                        for point in points {
+                            let p = CGPoint(x: point.x * size.width, y: point.y * size.height)
+                            let dot = Path(ellipseIn: CGRect(x: p.x - 5, y: p.y - 5, width: 10, height: 10))
+                            context.fill(dot, with: .color(.yellow))
+                            context.stroke(dot, with: .color(.black.opacity(0.4)), lineWidth: 1)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

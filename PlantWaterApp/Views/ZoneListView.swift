@@ -7,9 +7,21 @@ struct ZoneListView: View {
     var body: some View {
         NavigationStack {
             List {
+                if !store.zones.isEmpty {
+                    Section {
+                        HStack {
+                            Text("Đã tưới \(store.zonesWateredToday.count)/\(store.zones.count) khu vực")
+                                .font(.subheadline.bold())
+                            Spacer()
+                            ProgressView(value: Double(store.zonesWateredToday.count), total: Double(store.zones.count))
+                                .frame(width: 80)
+                        }
+                    }
+                }
+
                 if store.zonesNeedingWaterToday.isEmpty && !store.zones.isEmpty {
                     Section {
-                        Text("Hết việc rối! Mọi khu vực đều đã được tưới đủ. Hiếm lắm đó, tự hào đi.")
+                        Text("Hết việc rồi! Mọi khu vực đều đã được tưới đủ. Hiếm lắm đó, tự hào đi.")
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -25,12 +37,7 @@ struct ZoneListView: View {
                 if !store.zonesWateredToday.isEmpty {
                     Section("Đã tưới hôm nay") {
                         ForEach(store.zonesWateredToday) { zone in
-                            HStack {
-                                Text(zone.name)
-                                Spacer()
-                                Image(systemName: "checkmark.circle.fill")
-                                    .foregroundStyle(.green)
-                            }
+                            ZoneRowView(zone: zone)
                         }
                     }
                 }
@@ -64,6 +71,11 @@ struct ZoneRowView: View {
     @EnvironmentObject private var store: ZoneStore
     let zone: Zone
 
+    private var wateredToday: Bool {
+        guard let last = zone.lastWateredDate else { return false }
+        return Calendar.current.isDateInToday(last)
+    }
+
     var body: some View {
         NavigationLink(value: zone) {
             HStack(alignment: .top, spacing: 12) {
@@ -71,19 +83,25 @@ struct ZoneRowView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(zone.name)
                         .font(.headline)
-                    Text(RoastMessages.message(for: zone))
+                    Text(wateredToday ? "Đã tưới hôm nay rồi, xứng đáng được nghỉ 🌱" : RoastMessages.message(for: zone))
                         .font(.subheadline)
-                        .foregroundStyle(severityColor)
+                        .foregroundStyle(wateredToday ? .green : severityColor)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
-                Button {
-                    store.markWatered(zone)
-                } label: {
-                    Image(systemName: "checkmark.circle")
+                if wateredToday {
+                    Image(systemName: "checkmark.circle.fill")
                         .font(.title2)
+                        .foregroundStyle(.green)
+                } else {
+                    Button {
+                        store.markWatered(zone)
+                    } label: {
+                        Image(systemName: "checkmark.circle")
+                            .font(.title2)
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
             .padding(.vertical, 4)
         }

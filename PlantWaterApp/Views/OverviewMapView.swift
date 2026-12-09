@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Trang bản đồ tổng thể: mỗi khu vực là 1 ô, màu theo mức độ chăm tưới trong 14 ngày gần nhất.
+/// Trang bản đồ tổng thể: mỗi khu vực là 1 ô, màu theo mức độ chăm tưới trong 14 ngày gần nhất
+/// (xanh = tưới thường xuyên, vàng = tưới vừa vừa, đỏ = ít tưới).
 struct OverviewMapView: View {
     @EnvironmentObject private var store: ZoneStore
     private let columns = [GridItem(.adaptive(minimum: 120), spacing: 12)]
@@ -36,22 +37,27 @@ struct OverviewMapView: View {
 
     private func tile(for zone: Zone) -> some View {
         VStack(spacing: 6) {
+            PlantIconView(color: color(for: zone.careLevel))
+                .frame(width: 64, height: 64)
             Text(zone.name)
                 .font(.subheadline.bold())
-                .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
+                .lineLimit(1)
             Text("\(zone.estimatedPlantCount) cây")
                 .font(.caption)
-                .foregroundStyle(.white.opacity(0.85))
+                .foregroundStyle(.secondary)
             Text(zone.lastWateredDate == nil ? "Chưa tưới lần nào" : "\(zone.daysSinceWatered) ngày trước")
                 .font(.caption2)
-                .foregroundStyle(.white.opacity(0.85))
+                .foregroundStyle(.secondary)
         }
         .padding()
-        .frame(minHeight: 110)
+        .frame(minHeight: 150)
         .frame(maxWidth: .infinity)
-        .background(color(for: zone.careLevel))
-        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14)
+                .strokeBorder(color(for: zone.careLevel).opacity(0.4), lineWidth: 1)
+        )
     }
 
     private func color(for level: Zone.CareLevel) -> Color {
@@ -64,7 +70,7 @@ struct OverviewMapView: View {
 
     private var legend: some View {
         HStack(spacing: 16) {
-            legendItem(color: .green, text: "Tưới thườ ng xuyên")
+            legendItem(color: .green, text: "Tưới thường xuyên")
             legendItem(color: .yellow, text: "Vừa vừa")
             legendItem(color: .red, text: "Ít tưới")
         }
@@ -75,6 +81,44 @@ struct OverviewMapView: View {
         HStack(spacing: 4) {
             Circle().fill(color).frame(width: 10, height: 10)
             Text(text)
+        }
+    }
+}
+
+/// Icon chậu cây liền mạch (Canvas, không phải đa giác khoanh thô), màu theo careLevel,
+/// có animation lắc lư + nhấp nhô lặp lại để bản đồ tổng thể trông sống động.
+private struct PlantIconView: View {
+    let color: Color
+    @State private var animate = false
+
+    var body: some View {
+        Canvas { context, size in
+            let w = size.width
+            let h = size.height
+
+            var pot = Path()
+            pot.move(to: CGPoint(x: w * 0.32, y: h * 0.66))
+            pot.addLine(to: CGPoint(x: w * 0.68, y: h * 0.66))
+            pot.addLine(to: CGPoint(x: w * 0.60, y: h * 0.96))
+            pot.addLine(to: CGPoint(x: w * 0.40, y: h * 0.96))
+            pot.closeSubpath()
+            context.fill(pot, with: .color(color.opacity(0.9)))
+
+            func leaf(angle: Double, length: CGFloat) -> Path {
+                let base = Path(ellipseIn: CGRect(x: -length * 0.22, y: -length, width: length * 0.44, height: length))
+                let transform = CGAffineTransform(translationX: w * 0.5, y: h * 0.62).rotated(by: angle)
+                return base.applying(transform)
+            }
+            context.fill(leaf(angle: -0.55, length: h * 0.42), with: .color(color))
+            context.fill(leaf(angle: 0, length: h * 0.52), with: .color(color))
+            context.fill(leaf(angle: 0.55, length: h * 0.42), with: .color(color))
+        }
+        .scaleEffect(animate ? 1.06 : 0.94)
+        .rotationEffect(.degrees(animate ? 3 : -3), anchor: .bottom)
+        .onAppear {
+            withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) {
+                animate = true
+            }
         }
     }
 }
