@@ -217,7 +217,7 @@ struct AddZoneView: View {
 }
 
 /// Vẽ lại ảnh nguồn kèm vùng đã khoanh + điểm đánh dấu từng cây PlantEstimator nhận diện được,
-/// để người dùng thấy rõ app đang đếm ở đâu truẽc khi lưu khu vực.
+/// để người dùng thấy rõ app đang đếm ở đâu trước khi lưu khu vực.
 private struct PlantDetectionOverlayView: View {
     let image: UIImage?
     let polygon: [CGPoint]
