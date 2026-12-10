@@ -19,6 +19,7 @@ struct AddZoneView: View {
     @State private var splitCount = 1
     @State private var isLoadingSatellite = false
     @State private var isDrawingDone = false
+    @State private var presetType: Zone.PlantPreset = .fruitTree
 
     var body: some View {
         NavigationStack {
@@ -95,6 +96,12 @@ struct AddZoneView: View {
 
                     Section("Thông tin khu vực") {
                         TextField("Tên khu vực (VD: Ban công A - góc trái)", text: $zoneName)
+                        Picker("Loại cây (preset trên bản đồ)", selection: $presetType) {
+                            ForEach(Zone.PlantPreset.allCases) { preset in
+                                Text(preset.displayName).tag(preset)
+                            }
+                        }
+                        .pickerStyle(.segmented)
                         Stepper(value: $intervalDays, in: 1...14) {
                             Text("Chu kỳ tưới mục tiêu: \(intervalDays) ngày")
                         }
@@ -205,7 +212,8 @@ struct AddZoneView: View {
                     image: sourceImage,
                     polygonPoints: poly,
                     estimatedPlantCount: max(1, estimatedCount / pendingPolygons.count),
-                    intervalDays: intervalDays
+                    intervalDays: intervalDays,
+                    presetType: presetType
                 )
             }
         } else {
@@ -214,7 +222,8 @@ struct AddZoneView: View {
                 image: sourceImage,
                 polygonPoints: polygon,
                 estimatedPlantCount: estimatedCount,
-                intervalDays: intervalDays
+                intervalDays: intervalDays,
+                presetType: presetType
             )
         }
         dismiss()

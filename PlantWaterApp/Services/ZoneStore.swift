@@ -44,7 +44,7 @@ final class ZoneStore: ObservableObject {
     }
 
     @discardableResult
-    func addZone(name: String, image: UIImage?, polygonPoints: [CGPoint], estimatedPlantCount: Int, intervalDays: Int) -> Zone {
+    func addZone(name: String, image: UIImage?, polygonPoints: [CGPoint], estimatedPlantCount: Int, intervalDays: Int, presetType: Zone.PlantPreset = .fruitTree) -> Zone {
         var fileName: String?
         if let image {
             fileName = saveImage(image)
@@ -54,12 +54,40 @@ final class ZoneStore: ObservableObject {
             imageFileName: fileName,
             polygonPoints: polygonPoints,
             estimatedPlantCount: estimatedPlantCount,
-            wateringIntervalTargetDays: intervalDays
+            wateringIntervalTargetDays: intervalDays,
+            presetType: presetType
         )
         zones.append(zone)
         save()
         NotificationManager.shared.refreshDailyNotifications(for: zones)
         return zone
+    }
+
+    /// Thay ảnh của khu vực (xoá ảnh cũ nếu có), dùng trong ô xem ảnh trên Bản đồ vườn.
+    func replaceImage(for zone: Zone, with image: UIImage) {
+        guard let idx = zones.firstIndex(where: { $0.id == zone.id }) else { return }
+        if let oldFileName = zones[idx].imageFileName {
+            try? fileManager.removeItem(at: imagesFolderURL.appendingPathComponent(oldFileName))
+        }
+        zones[idx].imageFileName = saveImage(image)
+        save()
+    }
+
+    /// Xoá ảnh của khu vực, không xoá khu vực.
+    func deleteImage(for zone: Zone) {
+        guard let idx = zones.firstIndex(where: { $0.id == zone.id }) else { return }
+        if let fileName = zones[idx].imageFileName {
+            try? fileManager.removeItem(at: imagesFolderURL.appendingPathComponent(fileName))
+        }
+        zones[idx].imageFileName = nil
+        save()
+    }
+
+    /// Đổi preset cây cho khu vực — dùng khi người dùng chạm cụm cây trên Bản đồ vườn để đổi loại.
+    func updatePreset(for zone: Zone, to preset: Zone.PlantPreset) {
+        guard let idx = zones.firstIndex(where: { $0.id == zone.id }) else { return }
+        zones[idx].presetType = preset
+        save()
     }
 
     func update(_ zone: Zone) {

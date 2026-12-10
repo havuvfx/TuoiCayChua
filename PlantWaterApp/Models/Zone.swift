@@ -4,6 +4,22 @@ import CoreGraphics
 /// Một khu vực trồng cây do người dùng tự khoanh (từ ảnh chụp hoặc ảnh vệ tinh vị trí hiện tại).
 /// Toàn bộ dữ liệu lưu local trên máy, không có backend.
 struct Zone: Identifiable, Codable, Equatable, Hashable {
+    /// Preset loại cây cho khu vực — quyết định cụm hình vẽ trên "Bản đồ vườn".
+    /// Người dùng chọn khi tạo khu vực, đổi lại bất cứ lúc nào bằng cách chạm vào cụm trên bản đồ.
+    enum PlantPreset: String, Codable, CaseIterable, Identifiable, Hashable {
+        case fruitTree, vegetable, industrial
+
+        var id: String { rawValue }
+
+        var displayName: String {
+            switch self {
+            case .fruitTree: return "Cây ăn trái"
+            case .vegetable: return "Rau củ"
+            case .industrial: return "Cây công nghiệp"
+            }
+        }
+    }
+
     let id: UUID
     var name: String
     /// Tên file ảnh nguồn (ảnh chụp ban công hoặc ảnh vệ tinh), lưu trong Documents/ZoneImages
@@ -17,6 +33,7 @@ struct Zone: Identifiable, Codable, Equatable, Hashable {
     /// Lịch sử các lần đã tưới (mỗi lần bấm tích)
     var wateringHistory: [Date]
     var createdAt: Date
+    var presetType: PlantPreset
 
     init(
         id: UUID = UUID(),
@@ -26,7 +43,8 @@ struct Zone: Identifiable, Codable, Equatable, Hashable {
         estimatedPlantCount: Int = 0,
         wateringIntervalTargetDays: Int = 2,
         wateringHistory: [Date] = [],
-        createdAt: Date = Date()
+        createdAt: Date = Date(),
+        presetType: PlantPreset = .fruitTree
     ) {
         self.id = id
         self.name = name
@@ -36,6 +54,26 @@ struct Zone: Identifiable, Codable, Equatable, Hashable {
         self.wateringIntervalTargetDays = wateringIntervalTargetDays
         self.wateringHistory = wateringHistory
         self.createdAt = createdAt
+        self.presetType = presetType
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, imageFileName, polygonPoints, estimatedPlantCount
+        case wateringIntervalTargetDays, wateringHistory, createdAt, presetType
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        imageFileName = try c.decodeIfPresent(String.self, forKey: .imageFileName)
+        polygonPoints = try c.decode([CGPoint].self, forKey: .polygonPoints)
+        estimatedPlantCount = try c.decode(Int.self, forKey: .estimatedPlantCount)
+        wateringIntervalTargetDays = try c.decode(Int.self, forKey: .wateringIntervalTargetDays)
+        wateringHistory = try c.decode([Date].self, forKey: .wateringHistory)
+        createdAt = try c.decode(Date.self, forKey: .createdAt)
+        // Khu vực tạo trước khi có preset: mặc định "Cây ăn trái" thay vì lỗi decode.
+        presetType = try c.decodeIfPresent(PlantPreset.self, forKey: .presetType) ?? .fruitTree
     }
 
     /// Diện tích tương đối so với cả khung ảnh (0...1), tính bằng công thức Shoelace trên đa giác đã chuẩn hoá.
