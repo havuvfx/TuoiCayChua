@@ -28,12 +28,61 @@ final class ZoneStore: ObservableObject {
     }
 
     func load() {
-        guard let data = try? Data(contentsOf: zonesFileURL) else { return }
+        guard let data = try? Data(contentsOf: zonesFileURL) else {
+            // Lần đầu mở app (chưa từng lưu file): tạo sẵn vài khu vực mẫu để Bản đồ vườn
+            // không trống trơn, giúp demo (ví dụ trên Appetize) thấy ngay cụm cây + đường mòn.
+            zones = Self.demoZones()
+            save()
+            return
+        }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         if let decoded = try? decoder.decode([Zone].self, from: data) {
             zones = decoded
         }
+    }
+
+    /// 3 khu vực mẫu, mỗi khu ở một mức chăm tưới khác nhau (xanh/vàng/đỏ) và preset khác nhau,
+    /// để màn "Bản đồ vườn" hiện đủ 3 kiểu cụm cây + badge ⭐/❗ ngay từ lần mở đầu tiên.
+    private static func demoZones() -> [Zone] {
+        let now = Date()
+        func daysAgo(_ n: Double) -> Date { now.addingTimeInterval(-n * 86_400) }
+        let square: [CGPoint] = [
+            CGPoint(x: 0.2, y: 0.2), CGPoint(x: 0.8, y: 0.2),
+            CGPoint(x: 0.8, y: 0.8), CGPoint(x: 0.2, y: 0.8)
+        ]
+
+        let fruitTree = Zone(
+            name: "Vườn cây ăn trái",
+            polygonPoints: square,
+            estimatedPlantCount: 6,
+            wateringIntervalTargetDays: 2,
+            wateringHistory: [now, daysAgo(2), daysAgo(4), daysAgo(6), daysAgo(8), daysAgo(10), daysAgo(12)],
+            createdAt: daysAgo(20),
+            presetType: .fruitTree
+        )
+
+        let vegetable = Zone(
+            name: "Giàn rau",
+            polygonPoints: square,
+            estimatedPlantCount: 10,
+            wateringIntervalTargetDays: 2,
+            wateringHistory: [daysAgo(3), daysAgo(7), daysAgo(11)],
+            createdAt: daysAgo(14),
+            presetType: .vegetable
+        )
+
+        let industrial = Zone(
+            name: "Rẫy mía",
+            polygonPoints: square,
+            estimatedPlantCount: 20,
+            wateringIntervalTargetDays: 2,
+            wateringHistory: [daysAgo(10)],
+            createdAt: daysAgo(18),
+            presetType: .industrial
+        )
+
+        return [fruitTree, vegetable, industrial]
     }
 
     func save() {
